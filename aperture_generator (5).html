@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aperture — Circular Text Generator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #0d0d0d;
+    --surface: #161616;
+    --border: #2a2a2a;
+    --accent: #e63946;
+    --text: #f0f0f0;
+    --muted: #666;
+    --font-display: 'Bebas Neue', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    grid-template-rows: auto 1fr;
+  }
+
+  /* HEADER */
+  header {
+    grid-column: 1 / -1;
+    padding: 18px 32px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  header h1 {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    letter-spacing: 0.15em;
+    color: var(--text);
+  }
+  header span {
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    border: 1px solid var(--border);
+    padding: 3px 8px;
+  }
+
+  /* PANEL */
+  aside {
+    border-right: 1px solid var(--border);
+    padding: 28px 24px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .section-label {
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  label {
+    font-size: 0.78rem;
+    color: #aaa;
+    letter-spacing: 0.05em;
+  }
+
+  input[type="text"], textarea, input[type="number"], select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 0.85rem;
+    padding: 9px 12px;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input[type="text"]:focus, textarea:focus, input[type="number"]:focus, select:focus {
+    border-color: var(--accent);
+  }
+  textarea { resize: vertical; min-height: 80px; }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .range-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .range-row span {
+    font-size: 0.8rem;
+    color: var(--text);
+    min-width: 36px;
+    text-align: right;
+  }
+
+  .row2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .color-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  input[type="color"] {
+    width: 40px;
+    height: 36px;
+    border: 1px solid var(--border);
+    background: none;
+    cursor: pointer;
+    padding: 2px;
+  }
+
+  /* SPIRAL TOGGLE */
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .toggle {
+    position: relative;
+    width: 44px;
+    height: 24px;
+  }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; inset: 0;
+    background: var(--border);
+    border-radius: 24px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .slider:before {
+    content: '';
+    position: absolute;
+    width: 18px; height: 18px;
+    left: 3px; top: 3px;
+    background: var(--text);
+    border-radius: 50%;
+    transition: transform 0.2s;
+  }
+  .toggle input:checked + .slider { background: var(--accent); }
+  .toggle input:checked + .slider:before { transform: translateX(20px); }
+
+  /* BUTTONS */
+  .btn {
+    padding: 11px 18px;
+    font-family: var(--font-body);
+    font-size: 0.82rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border: none;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    width: 100%;
+  }
+  .btn-secondary {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    flex: 1;
+  }
+  .btn-row {
+    display: flex;
+    gap: 8px;
+  }
+  .btn:hover { opacity: 0.85; }
+
+  hr { border: none; border-top: 1px solid var(--border); }
+
+  /* CANVAS AREA */
+  main {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+    background: var(--bg);
+    position: relative;
+  }
+
+  #preview-wrap {
+    position: relative;
+    display: inline-block;
+  }
+
+  #svg-canvas {
+    max-width: 100%;
+    max-height: calc(100vh - 100px);
+    display: block;
+  }
+
+  /* Checkerboard hint for transparent bg */
+  .checker {
+    background-image:
+      linear-gradient(45deg, #1c1c1c 25%, transparent 25%),
+      linear-gradient(-45deg, #1c1c1c 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #1c1c1c 75%),
+      linear-gradient(-45deg, transparent 75%, #1c1c1c 75%);
+    background-size: 20px 20px;
+    background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+  }
+
+  /* SONGS LIST */
+  .songs-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 200px;
+    overflow-y: auto;
+  }
+  .song-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface);
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    font-size: 0.78rem;
+  }
+  .song-item span {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .song-item button {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 1rem;
+    line-height: 1;
+    padding: 0 2px;
+  }
+  .song-item button:hover { color: var(--accent); }
+
+  /* ANIMATION CONTROLS */
+  .anim-btn-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .btn-play {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: none;
+    color: #fff;
+    font-size: 1.1rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+  .btn-play:hover { opacity: 0.85; }
+  .btn-play:active { transform: scale(0.95); }
+
+  .anim-select {
+    flex: 1;
+  }
+
+  /* Speed indicator badge */
+  .speed-badge {
+    display: inline-block;
+    font-size: 0.7rem;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 2px 7px;
+    letter-spacing: 0.1em;
+    min-width: 44px;
+    text-align: center;
+  }
+
+  /* Canvas animation states */
+  @keyframes rotateSpiral {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+  }
+  @keyframes rotateReverse {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(-360deg); }
+  }
+  @keyframes pulseCenterScale {
+    0%,100% { transform: scale(1); }
+    50%      { transform: scale(1.06); }
+  }
+  @keyframes fadeInOut {
+    0%,100% { opacity: 1; }
+    50%      { opacity: 0.4; }
+  }
+
+  /* Overlay text on canvas */
+  #anim-status {
+    position: absolute;
+    bottom: 12px;
+    right: 14px;
+    font-size: 0.65rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+    pointer-events: none;
+  }
+  #anim-status.live {
+    color: var(--accent);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>APERTURE</h1>
+  <span>Circular Text Generator</span>
+</header>
+
+<!-- PANEL -->
+<aside>
+
+  <!-- CANCIÓN -->
+  <div>
+    <div class="section-label">Canción</div>
+    <div class="control-group">
+      <label>Nombre de la canción</label>
+      <input type="text" id="center-text" value="APERTURE" placeholder="Nombre de la canción">
+    </div>
+    <div class="control-group" style="margin-top:8px">
+      <label>Nombre del artista</label>
+      <input type="text" id="artist-text" value="" placeholder="Artista / Banda">
+    </div>
+    <div class="control-group" style="margin-top:10px">
+      <label>Tamaño fuente central</label>
+      <div class="range-row">
+        <input type="range" id="center-size" min="20" max="200" value="80">
+        <span id="center-size-val">80</span>
+      </div>
+    </div>
+  </div>
+
+  <hr>
+
+  <!-- LETRAS -->
+  <div>
+    <div class="section-label">Letras de la canción</div>
+
+    <!-- Tab toggle -->
+    <div style="display:flex;gap:0;margin-bottom:12px;border:1px solid var(--border)">
+      <button id="tab-paste" onclick="switchTab('paste')"
+        style="flex:1;padding:8px;font-size:0.75rem;letter-spacing:0.1em;text-transform:uppercase;border:none;cursor:pointer;background:var(--accent);color:#fff;transition:background 0.2s">
+        ✎ Pegar texto
+      </button>
+      <button id="tab-file" onclick="switchTab('file')"
+        style="flex:1;padding:8px;font-size:0.75rem;letter-spacing:0.1em;text-transform:uppercase;border:none;cursor:pointer;background:var(--surface);color:var(--muted);transition:background 0.2s">
+        ↑ Subir .txt
+      </button>
+    </div>
+
+    <!-- PASTE panel -->
+    <div id="panel-paste">
+      <textarea id="lyrics-text" rows="7" placeholder="Pega aquí las letras de la canción...&#10;&#10;El texto fluirá por la espiral automáticamente."></textarea>
+      <div style="display:flex;gap:6px;margin-top:8px">
+        <button class="btn btn-secondary" style="font-size:0.72rem;padding:7px 10px;flex:1" onclick="loadDefault()">Cargar ejemplo</button>
+        <button class="btn btn-secondary" style="font-size:0.72rem;padding:7px 10px;flex:1" onclick="clearLyrics()">Limpiar</button>
+      </div>
+    </div>
+
+    <!-- FILE panel -->
+    <div id="panel-file" style="display:none">
+      <div id="drop-zone"
+        style="border:2px dashed var(--border);padding:28px 16px;text-align:center;cursor:pointer;transition:border-color 0.2s"
+        onclick="document.getElementById('file-input').click()"
+        ondragover="event.preventDefault();this.style.borderColor='var(--accent)'"
+        ondragleave="this.style.borderColor='var(--border)'"
+        ondrop="handleDrop(event)">
+        <div style="font-size:1.6rem;margin-bottom:8px">📄</div>
+        <div style="font-size:0.8rem;color:var(--muted);letter-spacing:0.05em">Arrastra un <strong style="color:var(--text)">.txt</strong> aquí<br>o haz clic para seleccionar</div>
+        <div id="file-name" style="margin-top:10px;font-size:0.75rem;color:var(--accent);min-height:16px"></div>
+      </div>
+      <input type="file" id="file-input" accept=".txt,text/plain" style="display:none" onchange="handleFileInput(event)">
+    </div>
+  </div>
+
+  <hr>
+
+  <!-- SPIRAL SETTINGS -->
+  <div>
+    <div class="section-label">Configuración de espiral</div>
+    <div class="control-group">
+      <label>Radio inicial (px)</label>
+      <div class="range-row">
+        <input type="range" id="r-start" min="50" max="400" value="160">
+        <span id="r-start-val">160</span>
+      </div>
+    </div>
+    <div class="control-group">
+      <label>Separación entre vueltas</label>
+      <div class="range-row">
+        <input type="range" id="r-step" min="5" max="60" value="22">
+        <span id="r-step-val">22</span>
+      </div>
+    </div>
+    <div class="control-group">
+      <label>Tamaño fuente espiral</label>
+      <div class="range-row">
+        <input type="range" id="spiral-size" min="6" max="30" value="11">
+        <span id="spiral-size-val">11</span>
+      </div>
+    </div>
+    <div class="control-group">
+      <label>Vueltas de espiral</label>
+      <div class="range-row">
+        <input type="range" id="turns" min="1" max="6" step="0.5" value="2.5">
+        <span id="turns-val">2.5</span>
+      </div>
+    </div>
+    <div class="control-group">
+      <label>Ángulo inicial (°)</label>
+      <div class="range-row">
+        <input type="range" id="angle-start" min="0" max="360" value="270">
+        <span id="angle-start-val">270</span>
+      </div>
+    </div>
+    <div class="toggle-row" style="margin-top:8px">
+      <label>Espiral (vs. círculo)</label>
+      <label class="toggle">
+        <input type="checkbox" id="use-spiral" checked>
+        <span class="slider"></span>
+      </label>
+    </div>
+    <div class="control-group" style="margin-top:10px">
+      <label>Separador entre canciones</label>
+      <input type="text" id="separator" value=" • " maxlength="10">
+    </div>
+  </div>
+
+  <hr>
+
+  <!-- COLORES Y CANVAS -->
+  <div>
+    <div class="section-label">Apariencia</div>
+    <div class="row2">
+      <div class="control-group">
+        <label>Fondo</label>
+        <div class="color-row">
+          <input type="color" id="bg-color" value="#111111">
+          <span style="font-size:0.78rem;color:var(--muted)">BG</span>
+        </div>
+      </div>
+      <div class="control-group">
+        <label>Texto espiral</label>
+        <div class="color-row">
+          <input type="color" id="text-color" value="#ffffff">
+          <span style="font-size:0.78rem;color:var(--muted)">TXT</span>
+        </div>
+      </div>
+      <div class="control-group">
+        <label>Texto central</label>
+        <div class="color-row">
+          <input type="color" id="center-color" value="#ffffff">
+          <span style="font-size:0.78rem;color:var(--muted)">CTR</span>
+        </div>
+      </div>
+      <div class="control-group">
+        <label>Acento (línea)</label>
+        <div class="color-row">
+          <input type="color" id="accent-color" value="#e63946">
+          <span style="font-size:0.78rem;color:var(--muted)">ACC</span>
+        </div>
+      </div>
+    </div>
+    <div class="control-group" style="margin-top:10px">
+      <label>Fuente</label>
+      <select id="font-select">
+        <option value="'Bebas Neue', sans-serif">Bebas Neue</option>
+        <option value="'Arial', sans-serif" selected>Arial / Helvetica</option>
+        <option value="'Georgia', serif">Georgia</option>
+        <option value="'Courier New', monospace">Courier New</option>
+        <option value="'Futura', 'Century Gothic', sans-serif">Futura / Century Gothic</option>
+        <option value="'Impact', sans-serif">Impact</option>
+      </select>
+    </div>
+    <div class="control-group" style="margin-top:8px">
+      <label>Tamaño canvas (px)</label>
+      <div class="row2">
+        <input type="number" id="canvas-w" value="900" min="200" max="4000" placeholder="Ancho">
+        <input type="number" id="canvas-h" value="900" min="200" max="4000" placeholder="Alto">
+      </div>
+    </div>
+    <div class="toggle-row" style="margin-top:8px">
+      <label>Línea accent inferior</label>
+      <label class="toggle">
+        <input type="checkbox" id="show-line" checked>
+        <span class="slider"></span>
+      </label>
+    </div>
+  </div>
+
+  <hr>
+
+  <!-- ANIMACIÓN -->
+  <div>
+    <div class="section-label">Animación</div>
+
+    <div class="anim-btn-row" style="margin-bottom:12px">
+      <button class="btn-play" id="play-btn" onclick="toggleAnim()" title="Play / Pause">▶</button>
+      <button class="btn-play" onclick="stopAndReset()" title="Reiniciar" style="background:var(--surface);border:1px solid var(--border);font-size:1rem">↺</button>
+      <select id="anim-mode" class="anim-select" style="background:var(--surface);border:1px solid var(--border);color:var(--text);font-family:var(--font-body);font-size:0.83rem;padding:9px 10px;outline:none">
+        <option value="rotate-cw">Rotar espiral ↻</option>
+        <option value="rotate-ccw">Rotar espiral ↺ (reversa)</option>
+        <option value="rotate-center">Rotar texto central</option>
+        <option value="rotate-both">Rotar ambos (opuesto)</option>
+        <option value="pulse">Pulso — texto central</option>
+        <option value="drift">Deriva lenta del offset</option>
+      </select>
+    </div>
+
+    <div class="control-group">
+      <label>Velocidad</label>
+      <div class="range-row">
+        <input type="range" id="anim-speed" min="1" max="10" value="4" step="0.5">
+        <span class="speed-badge" id="anim-speed-val">4</span>
+      </div>
+    </div>
+
+    <div class="toggle-row" style="margin-top:10px">
+      <label>Dirección alterna por vuelta</label>
+      <label class="toggle">
+        <input type="checkbox" id="anim-reverse-alt">
+        <span class="slider"></span>
+      </label>
+    </div>
+  </div>
+
+  <hr>
+
+  <button class="btn btn-primary" onclick="render()">↺ Actualizar preview</button>
+  <div class="btn-row">
+    <button class="btn btn-secondary" onclick="downloadSVG()">⬇ SVG</button>
+    <button class="btn btn-secondary" onclick="downloadPNG()">⬇ PNG</button>
+  </div>
+
+</aside>
+
+<!-- CANVAS -->
+<main>
+  <div id="preview-wrap">
+    <svg id="svg-canvas" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div id="anim-status">PAUSED</div>
+  </div>
+</main>
+
+<script>
+// ——— STATE ———
+let lyricsText = '';
+
+const DEFAULT_LYRICS = `Take no prisoners for me
+I'm told you're elevating
+Time codes and Tokyo scenes
+Bad boys, I'm no good
+It's complicated, drinks go straight
+It's best you know
+Aperture lets the light in
+Ask questions later, go forth
+What you don't know won't safe is
+I wanna know what safe is
+We belong together
+Another cadence, it's only love
+Dance halls, it finally appears
+Review the player, game called
+A trick up my sleeve
+We belong together with me
+You're toying, I don't know the faces
+Trap doors, I won't stray from it
+I'm going on clean
+I'm sold, aperture
+Time won't wait on me`;
+
+function switchTab(tab) {
+  const paste = document.getElementById('panel-paste');
+  const file  = document.getElementById('panel-file');
+  const tPaste = document.getElementById('tab-paste');
+  const tFile  = document.getElementById('tab-file');
+  if (tab === 'paste') {
+    paste.style.display = '';
+    file.style.display  = 'none';
+    tPaste.style.background = 'var(--accent)';
+    tPaste.style.color = '#fff';
+    tFile.style.background  = 'var(--surface)';
+    tFile.style.color = 'var(--muted)';
+  } else {
+    paste.style.display = 'none';
+    file.style.display  = '';
+    tPaste.style.background = 'var(--surface)';
+    tPaste.style.color = 'var(--muted)';
+    tFile.style.background  = 'var(--accent)';
+    tFile.style.color = '#fff';
+  }
+}
+
+function getLyrics() {
+  return document.getElementById('lyrics-text').value.trim() || lyricsText;
+}
+
+document.getElementById('lyrics-text').addEventListener('input', () => {
+  lyricsText = document.getElementById('lyrics-text').value;
+  render();
+});
+
+function loadDefault() {
+  document.getElementById('lyrics-text').value = DEFAULT_LYRICS;
+  lyricsText = DEFAULT_LYRICS;
+  render();
+}
+
+function clearLyrics() {
+  document.getElementById('lyrics-text').value = '';
+  lyricsText = '';
+  render();
+}
+
+function handleFileInput(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  readTxtFile(file);
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').style.borderColor = 'var(--border)';
+  const file = e.dataTransfer.files[0];
+  if (!file) return;
+  readTxtFile(file);
+}
+
+function readTxtFile(file) {
+  document.getElementById('file-name').textContent = '⏳ Cargando...';
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const text = e.target.result;
+    document.getElementById('lyrics-text').value = text;
+    lyricsText = text;
+    document.getElementById('file-name').textContent = '✓ ' + file.name;
+    // Switch to paste tab to show the loaded text
+    switchTab('paste');
+    render();
+  };
+  reader.onerror = () => {
+    document.getElementById('file-name').textContent = '✗ Error al leer el archivo';
+  };
+  reader.readAsText(file, 'UTF-8');
+}
+
+// ——— LIVE RANGES ———
+function liveRange(id, outId) {
+  const inp = document.getElementById(id);
+  const out = document.getElementById(outId);
+  inp.addEventListener('input', () => { out.textContent = inp.value; render(); });
+}
+liveRange('center-size','center-size-val');
+liveRange('r-start','r-start-val');
+liveRange('r-step','r-step-val');
+liveRange('spiral-size','spiral-size-val');
+liveRange('turns','turns-val');
+liveRange('angle-start','angle-start-val');
+
+['center-text','artist-text','bg-color','text-color','center-color','accent-color',
+ 'font-select','canvas-w','canvas-h','separator','use-spiral','show-line'].forEach(id => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.addEventListener('input', render);
+  el.addEventListener('change', render);
+});
+
+// ——— RENDER SVG ———
+function getSVGString() {
+  const W = parseInt(document.getElementById('canvas-w').value) || 900;
+  const H = parseInt(document.getElementById('canvas-h').value) || 900;
+  const cx = W / 2, cy = H / 2;
+  const bgColor = document.getElementById('bg-color').value;
+  const textColor = document.getElementById('text-color').value;
+  const centerColor = document.getElementById('center-color').value;
+  const accentColor = document.getElementById('accent-color').value;
+  const fontFamily = document.getElementById('font-select').value;
+  const centerText = document.getElementById('center-text').value || 'APERTURE';
+  const artistText = document.getElementById('artist-text').value || '';
+  const centerSize = parseInt(document.getElementById('center-size').value);
+  const rStart = parseInt(document.getElementById('r-start').value);
+  const rStep = parseInt(document.getElementById('r-step').value);
+  const spiralSize = parseInt(document.getElementById('spiral-size').value);
+  const turns = parseFloat(document.getElementById('turns').value);
+  const angleStartDeg = parseFloat(document.getElementById('angle-start').value);
+  const sep = document.getElementById('separator').value || ' • ';
+  const useSpiral = document.getElementById('use-spiral').checked;
+  const showLine = document.getElementById('show-line').checked;
+
+  // Build full text string from lyrics
+  const rawLyrics = getLyrics();
+  const fullText = rawLyrics.length > 0
+    ? rawLyrics.replace(/\s+/g, ' ').trim() + ' '
+    : 'AGREGA LAS LETRAS DE TU CANCIÓN ';
+
+  // Generate spiral path points
+  const totalAngle = turns * 2 * Math.PI;
+  const steps = 3000;
+  const angleStart = (angleStartDeg * Math.PI) / 180;
+
+  let pathD = '';
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const angle = angleStart + t * totalAngle;
+    const r = useSpiral ? rStart + t * turns * rStep : rStart;
+    const x = cx + r * Math.cos(angle);
+    const y = cy + r * Math.sin(angle);
+    pathD += (i === 0 ? 'M' : 'L') + `${x.toFixed(2)},${y.toFixed(2)} `;
+  }
+
+  // Accent line height
+  const lineY = H - 12;
+  const lineThick = Math.max(2, H * 0.006);
+
+  let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
+  <defs>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&amp;display=swap');
+    </style>
+  </defs>
+  <!-- Background -->
+  <rect width="${W}" height="${H}" fill="${bgColor}"/>
+
+  <!-- Spiral group (animated) -->
+  <g id="anim-spiral-group">
+    <path id="spiralPath" d="${pathD}" fill="none" stroke="none"/>
+    <text font-family="${fontFamily}" font-size="${spiralSize}" fill="${textColor}" font-weight="400" letter-spacing="1.5">
+      <textPath id="anim-textpath" href="#spiralPath" startOffset="0">${escapeXML(fullText.repeat(4))}</textPath>
+    </text>
+  </g>
+
+  <!-- Center group (animated) -->
+  <g id="anim-center-group">
+    <text
+      x="${cx}" y="${artistText ? cy - centerSize * 0.35 : cy}"
+      font-family="${fontFamily}"
+      font-size="${centerSize}"
+      fill="${centerColor}"
+      font-weight="700"
+      text-anchor="middle"
+      dominant-baseline="middle"
+      letter-spacing="4"
+    >${escapeXML(centerText)}</text>
+    ${artistText ? `<text
+      x="${cx}" y="${cy + centerSize * 0.55}"
+      font-family="${fontFamily}"
+      font-size="${Math.round(centerSize * 0.32)}"
+      fill="${centerColor}"
+      font-weight="300"
+      text-anchor="middle"
+      dominant-baseline="middle"
+      letter-spacing="6"
+      opacity="0.7"
+    >${escapeXML(artistText.toUpperCase())}</text>` : ''}
+  </g>
+`;
+
+  if (showLine) {
+    svg += `  <!-- Accent line -->
+  <rect x="0" y="${lineY}" width="${W}" height="${lineThick}" fill="${accentColor}"/>
+`;
+  }
+
+  svg += `</svg>`;
+  return svg;
+}
+
+function escapeXML(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+}
+
+function render() {
+  // Kill any in-flight animation
+  animRunning = false;
+  animGen++;
+  cancelAnimationFrame(animRAF);
+  animAngle = 0;
+  animOffset = animOffsetOrigin;
+  const btn = document.getElementById('play-btn');
+  const status = document.getElementById('anim-status');
+  if (btn) { btn.textContent = '▶'; btn.style.background = 'var(--accent)'; }
+  if (status) { status.textContent = 'PAUSED'; status.classList.remove('live'); }
+
+  const svgStr = getSVGString();
+  const container = document.getElementById('svg-canvas');
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(svgStr, 'image/svg+xml');
+  const newSvg = doc.documentElement;
+  container.innerHTML = newSvg.innerHTML;
+  container.setAttribute('viewBox', newSvg.getAttribute('viewBox'));
+  container.setAttribute('width', newSvg.getAttribute('width'));
+  container.setAttribute('height', newSvg.getAttribute('height'));
+
+  // Save the starting offset so reset always returns here
+  const tp = container.querySelector('#anim-textpath');
+  animOffsetOrigin = tp ? parseFloat(tp.getAttribute('startOffset') || '0') : 0;
+  animOffset = animOffsetOrigin;
+}
+
+function downloadSVG() {
+  const svgStr = getSVGString();
+  const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'aperture.svg';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function downloadPNG() {
+  const W = parseInt(document.getElementById('canvas-w').value) || 900;
+  const H = parseInt(document.getElementById('canvas-h').value) || 900;
+  const svgStr = getSVGString();
+  const img = new Image();
+  const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  img.onload = () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    URL.revokeObjectURL(url);
+    canvas.toBlob(b => {
+      const a2 = document.createElement('a');
+      a2.href = URL.createObjectURL(b);
+      a2.download = 'aperture.png';
+      a2.click();
+    });
+  };
+  img.src = url;
+}
+
+// ——— ANIMATION ENGINE ———
+let animRunning = false;
+let animRAF = null;
+let animOffset = 0;
+let animOffsetOrigin = 0;
+let animAngle = 0;
+let animGen = 0;
+
+// Reveal state — for "desde cero" mode
+let revealActive = false;
+let revealOffset = -99999; // starts way off the path
+
+document.getElementById('anim-speed').addEventListener('input', () => {
+  document.getElementById('anim-speed-val').textContent =
+    document.getElementById('anim-speed').value;
+});
+
+function stopAndReset() {
+  animRunning = false;
+  animGen++;
+  cancelAnimationFrame(animRAF);
+  animAngle = 0;
+  animOffset = 0;
+  revealActive = false;
+
+  const btn = document.getElementById('play-btn');
+  const status = document.getElementById('anim-status');
+  btn.textContent = '▶';
+  btn.style.background = 'var(--accent)';
+  status.textContent = 'PAUSED';
+  status.classList.remove('live');
+
+  // Hide spiral text by making it invisible, keep center text visible
+  const svg = document.getElementById('svg-canvas');
+  const spiralGroup = svg.querySelector('#anim-spiral-group');
+  const centerGroup = svg.querySelector('#anim-center-group');
+  if (spiralGroup) spiralGroup.removeAttribute('transform');
+  if (centerGroup) centerGroup.removeAttribute('transform');
+
+  // Hide the text by setting opacity 0 on spiral group
+  const spiralText = svg.querySelector('#anim-spiral-group text');
+  if (spiralText) spiralText.setAttribute('opacity', '0');
+
+  // Reset offset
+  const tp = svg.querySelector('#anim-textpath');
+  if (tp) tp.setAttribute('startOffset', '0');
+}
+
+function toggleAnim() {
+  if (animRunning) {
+    animRunning = false;
+    animGen++;
+    cancelAnimationFrame(animRAF);
+    const btn = document.getElementById('play-btn');
+    const status = document.getElementById('anim-status');
+    btn.textContent = '▶';
+    btn.style.background = 'var(--accent)';
+    status.textContent = 'PAUSED';
+    status.classList.remove('live');
+  } else {
+    animRunning = true;
+    const btn = document.getElementById('play-btn');
+    const status = document.getElementById('anim-status');
+    btn.textContent = '⏸';
+    btn.style.background = '#555';
+    status.textContent = 'LIVE';
+    status.classList.add('live');
+
+    // Detect if text was hidden by reset (opacity=0) → do reveal
+    const svg = document.getElementById('svg-canvas');
+    const spiralText = svg.querySelector('#anim-spiral-group text');
+    const isHidden = spiralText && spiralText.getAttribute('opacity') === '0';
+    if (isHidden) {
+      revealActive = true;
+      revealOffset = 0;
+    }
+
+    const myGen = ++animGen;
+    animLoop(myGen);
+  }
+}
+
+function animLoop(gen) {
+  if (!animRunning || gen !== animGen) return;
+
+  const speed = parseFloat(document.getElementById('anim-speed').value);
+  const mode = document.getElementById('anim-mode').value;
+  const reverseAlt = document.getElementById('anim-reverse-alt').checked;
+
+  const svg = document.getElementById('svg-canvas');
+  const W = parseFloat(svg.getAttribute('width')) || 900;
+  const H = parseFloat(svg.getAttribute('height')) || 900;
+  const cx = W / 2, cy = H / 2;
+
+  const spiralGroup = svg.querySelector('#anim-spiral-group');
+  const centerGroup = svg.querySelector('#anim-center-group');
+  const tp = svg.querySelector('#anim-textpath');
+  const spiralText = svg.querySelector('#anim-spiral-group text');
+
+  // REVEAL MODE — fade in text and scroll offset from 0
+  if (revealActive) {
+    revealOffset += speed * 6;
+    const pathEl = svg.querySelector('#spiralPath');
+    const pathLen = pathEl ? pathEl.getTotalLength() : 5000;
+    const progress = Math.min(revealOffset / pathLen, 1);
+
+    // Make text visible and animate offset
+    if (spiralText) spiralText.setAttribute('opacity', String(Math.min(progress * 3, 1)));
+    if (tp) tp.setAttribute('startOffset', `${revealOffset}px`);
+
+    if (revealOffset >= pathLen) {
+      revealActive = false;
+      revealOffset = 0;
+      if (spiralText) spiralText.setAttribute('opacity', '1');
+      if (tp) tp.setAttribute('startOffset', '0');
+    }
+    animRAF = requestAnimationFrame(() => animLoop(gen));
+    return;
+  }
+
+  const step = speed * 0.04;
+
+  if (mode === 'rotate-cw') {
+    animAngle += step;
+    if (spiralGroup) spiralGroup.setAttribute('transform', `rotate(${animAngle},${cx},${cy})`);
+  } else if (mode === 'rotate-ccw') {
+    animAngle += step;
+    if (spiralGroup) spiralGroup.setAttribute('transform', `rotate(${-animAngle},${cx},${cy})`);
+  } else if (mode === 'rotate-center') {
+    animAngle += step;
+    if (centerGroup) centerGroup.setAttribute('transform', `rotate(${animAngle},${cx},${cy})`);
+  } else if (mode === 'rotate-both') {
+    animAngle += step;
+    if (spiralGroup) spiralGroup.setAttribute('transform', `rotate(${animAngle},${cx},${cy})`);
+    if (centerGroup) centerGroup.setAttribute('transform', `rotate(${-animAngle * 1.5},${cx},${cy})`);
+  } else if (mode === 'pulse') {
+    animAngle += step * 0.5;
+    const scale = 1 + 0.06 * Math.sin(animAngle * Math.PI / 180);
+    if (centerGroup) centerGroup.setAttribute('transform', `translate(${cx},${cy}) scale(${scale}) translate(${-cx},${-cy})`);
+  } else if (mode === 'drift') {
+    animOffset += speed * 0.15;
+    if (tp) {
+      const dir = reverseAlt ? -1 : 1;
+      tp.setAttribute('startOffset', `${(animOffset * dir) % 10000}px`);
+    }
+  }
+
+  animRAF = requestAnimationFrame(() => animLoop(gen));
+}
+
+// ——— INIT ———
+loadDefault();
+</script>
+</body>
+</html>
